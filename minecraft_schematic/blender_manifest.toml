@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+
+id = "minecraft_schematic_exporter"
+version = "1.2.0"
+name = "Minecraft Schematic Exporter"
+tagline = "Turn 3D models into Minecraft schematics with suggested blocks"
+maintainer = "Manfredi Giudice"
+type = "add-on"
+
+website = "https://github.com/Manfredi-Giudice/minecraft-schematic-exporter"
+
+tags = ["Import-Export", "Object"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Manfredi Giudice"]
+
+[permissions]
+files = "Save .schem schematics and material lists to disk"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+  "/.git/",
+  "/*.zip",
+]
