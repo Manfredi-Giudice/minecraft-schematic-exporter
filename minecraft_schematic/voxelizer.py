@@ -257,7 +257,7 @@ def extract_meshes(objects, depsgraph):
     clear_caches()
     meshes = [m for m in (_extract(ob, depsgraph) for ob in objects) if m is not None]
     if not meshes:
-        raise ValueError("No geometry found in the selected objects")
+        raise ValueError(bpy.app.translations.pgettext_tip("No geometry found in the selected objects"))
     return meshes
 
 
@@ -266,7 +266,8 @@ def voxelize(meshes, size, axis, progress=None):
     dims, origin, vs = grid_spec(all_co.min(0), all_co.max(0), size, axis)
     nx, ny, nz = dims
     if nx * ny * nz > MAX_VOXELS:
-        raise ValueError(f"Grid too large ({nx}×{nz}×{ny}): reduce the size")
+        raise ValueError(bpy.app.translations.pgettext_tip(
+            "Grid too large ({}×{}×{}): reduce the size").format(nx, nz, ny))
     dims_arr = np.array(dims)
 
     mat_names, mat_lookup = [], {}

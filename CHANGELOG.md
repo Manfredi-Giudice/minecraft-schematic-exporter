@@ -3,6 +3,7 @@
 ## 1.2.0
 
 - Interface, block names and material list translated to English.
+- Italian translation of the interface through `bpy.app.translations` (used when Blender is set to Italian).
 - Manifest prepared for distribution (website, copyright, build exclusions).
 
 ## 1.1.0

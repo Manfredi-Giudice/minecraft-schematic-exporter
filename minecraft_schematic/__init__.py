@@ -17,12 +17,16 @@ import os
 import bpy
 import numpy as np
 from bpy.app.handlers import persistent
+from bpy.app.translations import pgettext_iface as iface_
 from bpy.props import (BoolProperty, CollectionProperty, EnumProperty,
                        FloatVectorProperty, IntProperty, PointerProperty,
                        StringProperty)
 from bpy_extras.io_utils import ExportHelper
 
-from . import nbt, palette, preview, processing, voxelizer
+from . import nbt, palette, preview, processing, translations, voxelizer
+
+# Messages shown in reports: pgettext_rpt exists from Blender 4.0 on.
+rpt_ = getattr(bpy.app.translations, "pgettext_rpt", bpy.app.translations.pgettext_tip)
 
 PREVIEW_NAME = "MC_Preview"
 INTERIOR_KEY = "__interior__"
@@ -101,7 +105,16 @@ def _mesh_signature(objects):
 
 
 def _block_name(block_id):
-    return palette.BLOCK_NAMES.get(block_id, block_id)
+    return iface_(palette.BLOCK_NAMES.get(block_id, block_id))
+
+
+def _group_label(g):
+    """Group label in the interface language (material names stay as they are)."""
+    if g.key == INTERIOR_KEY:
+        return iface_("Interior fill")
+    if g.key.startswith("blk:"):
+        return iface_("Colour ≈ {}").format(_block_name(g.key[4:]))
+    return g.label
 
 
 def _tag_redraw():
@@ -119,7 +132,7 @@ def stage_voxelize(context, force_extract=False, progress=None):
     s = context.scene.mc_schem
     objects = gather_objects(context)
     if not objects:
-        raise ValueError("Select at least one mesh object to convert")
+        raise ValueError(rpt_("Select at least one mesh object to convert"))
     sig = _mesh_signature(objects)
     if force_extract or _Cache.meshes is None or sig != _Cache.mesh_sig:
         _Cache.meshes = voxelizer.extract_meshes(objects, context.evaluated_depsgraph_get())
@@ -270,7 +283,7 @@ def rebuild_groups(s):
             avg = rgb[sel].mean(0)
             alts = [b for b in palette.nearest_blocks(avg[None], cand, 4)[0] if b != bi][:3]
             entries.append((f"blk:{palette.BLOCK_IDS[bi]}",
-                            f"Colour ≈ {_block_name(palette.BLOCK_IDS[bi])}",
+                            f"Colour ≈ {palette.BLOCK_NAMES[palette.BLOCK_IDS[bi]]}",
                             avg, int(sel.sum()), [bi] + alts))
     inv = inv.reshape(-1)
     _Cache.keys = [e[0] for e in entries]
@@ -660,7 +673,7 @@ class MCS_OT_export(bpy.types.Operator, ExportHelper):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         if _Cache.bbox is None:
-            self.report({"ERROR"}, "The schematic is empty: check cropping and fragments")
+            self.report({"ERROR"}, rpt_("The schematic is empty: check cropping and fragments"))
             return {"CANCELLED"}
 
         # Automatically trim the empty space around the structure.
@@ -679,7 +692,8 @@ class MCS_OT_export(bpy.types.Operator, ExportHelper):
         if self.write_material_list:
             self._write_list(grid, used, os.path.splitext(self.filepath)[0] + "_materials.txt")
         h, l, w = mc.shape
-        self.report({"INFO"}, f"Schematic saved: {w}×{h}×{l}, {int((grid > 0).sum())} blocks")
+        self.report({"INFO"}, rpt_("Schematic saved: {}×{}×{}, {} blocks").format(
+            w, h, l, int((grid > 0).sum())))
         return {"FINISHED"}
 
     @staticmethod
@@ -697,10 +711,11 @@ class MCS_OT_export(bpy.types.Operator, ExportHelper):
 
 def _summary(s):
     if _Cache.bbox is None:
-        return "Empty schematic"
+        return iface_("Empty schematic")
     lo, hi = _Cache.bbox
     w, l, h = (hi - lo + 1)
-    return f"{w}×{h}×{l} blocks, {int(_Cache.occ.sum())} filled, {len(s.groups)} groups"
+    return iface_("{}×{}×{} blocks, {} filled, {} groups").format(
+        w, h, l, int(_Cache.occ.sum()), len(s.groups))
 
 
 # --------------------------------------------------------------------------
@@ -713,7 +728,8 @@ class MCS_UL_groups(bpy.types.UIList):
         sw.scale_x = 0.3
         sw.prop(item, "color", text="")
         sw.prop(item, "block_color", text="")
-        row.label(text=f"{item.label} ({item.count})", icon="MODIFIER_ON" if item.user_set else "NONE")
+        row.label(text=f"{_group_label(item)} ({item.count})", translate=False,
+                  icon="MODIFIER_ON" if item.user_set else "NONE")
         row.prop(item, "block", text="")
 
     def filter_items(self, context, data, propname):
@@ -743,7 +759,8 @@ class MCS_PT_main(_MCSPanel, bpy.types.Panel):
         if not objects:
             layout.label(text="No mesh object selected", icon="ERROR")
         else:
-            layout.label(text=f"{len(objects)} objects to convert", icon="MESH_DATA")
+            layout.label(text=iface_("{} objects to convert").format(len(objects)),
+                         translate=False, icon="MESH_DATA")
 
         box = layout.box()
         box.label(text="In-game size", icon="FULLSCREEN_ENTER")
@@ -757,10 +774,11 @@ class MCS_PT_main(_MCSPanel, bpy.types.Panel):
         if bounds is not None:
             (nx, ny, nz), _o, vs = voxelizer.grid_spec(bounds[0], bounds[1], s.size, s.size_axis)
             col = box.column(align=True)
-            col.label(text=f"Grid: {nx} × {nz} × {ny} (W × H × D)")
-            col.label(text=f"1 block = {vs:.3g} Blender units")
+            col.label(text=iface_("Grid: {} × {} × {} (W × H × D)").format(nx, nz, ny), translate=False)
+            col.label(text=iface_("1 block = {:.3g} Blender units").format(vs), translate=False)
             if nz > MC_MAX_HEIGHT:
-                col.label(text=f"Height exceeds the Minecraft limit ({MC_MAX_HEIGHT})", icon="ERROR")
+                col.label(text=iface_("Height exceeds the Minecraft limit ({})").format(MC_MAX_HEIGHT),
+                          translate=False, icon="ERROR")
             if nx * ny * nz > voxelizer.MAX_VOXELS:
                 col.label(text="Too large: reduce the size", icon="CANCEL")
             elif nx * ny * nz > 40_000_000:
@@ -771,9 +789,9 @@ class MCS_PT_main(_MCSPanel, bpy.types.Panel):
         row.scale_y = 1.4
         row.operator(MCS_OT_analyze.bl_idname, icon="FILE_REFRESH")
         if _Cache.error:
-            layout.label(text=_Cache.error, icon="ERROR")
+            layout.label(text=_Cache.error, translate=False, icon="ERROR")
         elif _Cache.occ is not None:
-            layout.label(text=f"Result: {_summary(s)}", icon="CHECKMARK")
+            layout.label(text=iface_("Result: {}").format(_summary(s)), translate=False, icon="CHECKMARK")
 
 
 def _region_row(layout, s, prop, target):
@@ -852,7 +870,7 @@ class MCS_PT_blocks(_MCSPanel, bpy.types.Panel):
         if 0 <= s.groups_index < len(s.groups):
             g = s.groups[s.groups_index]
             sub = layout.box()
-            sub.label(text=g.label, icon="MATERIAL")
+            sub.label(text=_group_label(g), translate=False, icon="MATERIAL")
             sub.prop(g, "block")
             sub.label(text="Suggested blocks:")
             col = sub.column(align=True)
@@ -861,15 +879,16 @@ class MCS_PT_blocks(_MCSPanel, bpy.types.Panel):
                     text = _block_name(bid)
                 else:
                     de = palette.delta_e(g.color[:], palette.BLOCK_RGB[palette.BLOCK_INDEX[bid]])
-                    best = "best, " if bid == g.suggested else ""
-                    text = f"{_block_name(bid)}  ({best}ΔE {de:.0f})"
-                op = col.operator(MCS_OT_set_block.bl_idname, text=text,
+                    fmt = "{}  (best, ΔE {:.0f})" if bid == g.suggested else "{}  (ΔE {:.0f})"
+                    text = iface_(fmt).format(_block_name(bid), de)
+                op = col.operator(MCS_OT_set_block.bl_idname, text=text, translate=False,
                                   icon="CHECKMARK" if bid == g.block else "BLANK1",
                                   depress=(bid == g.block))
                 op.index, op.block = s.groups_index, bid
         layout.operator(MCS_OT_reset_blocks.bl_idname, icon="LOOP_BACK")
         total = sum(g.count for g in s.groups)
-        layout.label(text=f"Total: {total} blocks, {len({g.block for g in s.groups})} types")
+        layout.label(text=iface_("Total: {} blocks, {} types").format(
+            total, len({g.block for g in s.groups})), translate=False)
 
 
 class MCS_PT_export(_MCSPanel, bpy.types.Panel):
@@ -902,6 +921,7 @@ classes = (
 
 
 def register():
+    bpy.app.translations.register(__package__, translations.translations_dict)
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.types.Scene.mc_schem = PointerProperty(type=MCS_Settings)
@@ -918,4 +938,5 @@ def unregister():
     del bpy.types.Scene.mc_schem
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
+    bpy.app.translations.unregister(__package__)
     _Cache.meshes = _Cache.vox = _Cache.occ = _Cache.labels = _Cache.final_labels = None

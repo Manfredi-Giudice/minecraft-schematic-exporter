@@ -23,6 +23,7 @@ based on the model's colours and textures. Then paste it in-game with WorldEdit,
 - **Reads real colours**: image textures through UVs, colour attributes (vertex colours) or the
   Principled BSDF base colour.
 - **Export** to `.schem` plus an optional material list (`_materials.txt`) with block counts and stacks.
+- **English and Italian interface**: follows Blender's language setting.
 
 <!-- TODO: uncomment once the screenshots exist in docs/images/
 | Size and conversion | Block suggestions |
@@ -116,6 +117,13 @@ Blender 4.2+ on your machine:
 
 Both run `blender --command extension validate` and `blender --command extension build` and write the zip to `dist/`.
 GitHub Actions builds the same zip on every push and attaches it to a release when you push a `v*` tag.
+
+### Translations
+
+Interface strings are written in English in the code; the Italian translation lives in
+[`minecraft_schematic/translations.py`](minecraft_schematic/translations.py) and is registered with
+`bpy.app.translations`. To add a language, add a dictionary for its locale (for example `"es_ES"`) to
+`translations_dict`.
 
 ## License
 
