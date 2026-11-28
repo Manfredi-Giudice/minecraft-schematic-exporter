@@ -95,10 +95,19 @@ For each material the add-on looks, in order, for:
   limit it to a region.
 - Editing the model does not refresh the preview on its own: change a setting or press **Convert / Update**.
   Export always re-reads the current model.
-- Block colours are approximate averages of the vanilla textures. Transparent blocks and blocks affected
-  by gravity (sand, gravel, concrete powder) are excluded.
+- **Block choice for coloured models is not great yet.** Suggestions are based only on the average colour
+  of each block's texture (CIELAB ΔE), so they ignore texture patterns, shading and how blocks look next to
+  each other: results can look patchy or pick odd blocks, and often need manual fixes in the *Blocks* panel.
+  The colours themselves are approximate averages of the vanilla textures. Transparent blocks and blocks
+  affected by gravity (sand, gravel, concrete powder) are excluded.
 - Directional blocks (logs, hay bales) are exported with their default orientation.
 - Only full blocks are used: no stairs, slabs or other partial blocks.
+
+## Contributing
+
+Contributions are welcome, especially to improve block selection for coloured models: better colour
+matching, more accurate block colours, dithering or smarter grouping. Open an issue to discuss an idea
+or send a pull request.
 
 ## Building from source
 
