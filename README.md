@@ -17,9 +17,10 @@ based on the model's colours and textures. Then paste it in-game with WorldEdit,
 - **Trim**: crop by percentage on each axis or to a movable box, and remove small detached fragments.
 - **Shape**: flatten roofs and terrain (with optional terraces) and smooth sharp corners,
   everywhere or only inside a region.
-- **Colour-aware block suggestions**: one block per colour area (CIELAB ΔE distance) or per material,
-  with alternatives and a manual picker. Restrict suggestions to concrete, wool, terracotta, wood, stone,
-  natural or mineral blocks.
+- **You choose the blocks**: one group per material, each set to the block you pick.
+- **Optional colour-based suggestions** (off by default, experimental): one block per colour area
+  (CIELAB ΔE distance) or per material, with alternatives. Restrict suggestions to concrete, wool,
+  terracotta, wood, stone, natural or mineral blocks.
 - **Reads real colours**: image textures through UVs, colour attributes (vertex colours) or the
   Principled BSDF base colour.
 - **Export** to `.schem` plus an optional material list (`_materials.txt`) with block counts and stacks.
@@ -56,8 +57,10 @@ based on the model's colours and textures. Then paste it in-game with WorldEdit,
    move and scale with G / S. *Detached parts* removes small floating fragments.
 5. **Shape** (optional): *Flatten* levels the surfaces facing one direction; *Terraces* rounds heights to
    multiples of N blocks. *Smooth corners* rounds off sharp edges. Both can be limited to a region with `+`.
-6. **Blocks**: choose *By colour* or *By material*, toggle the block families you want, and click a
-   suggestion (lower ΔE = closer colour) or pick any block from the list.
+6. **Blocks**: by default every material starts as Stone: select a group and pick its block from the list.
+   To let the add-on choose, enable **Suggest blocks from colours**, then choose *By colour* or
+   *By material*, toggle the block families you want and click a suggestion (lower ΔE = closer colour).
+   Blocks you picked by hand are kept when you switch suggestions on or off.
 7. **Preview & Export**: press **Export schematic**, or use **File > Export > Minecraft Schematic (.schem)**.
    Empty space around the structure is trimmed automatically.
 
@@ -95,7 +98,7 @@ For each material the add-on looks, in order, for:
   limit it to a region.
 - Editing the model does not refresh the preview on its own: change a setting or press **Convert / Update**.
   Export always re-reads the current model.
-- **Block choice for coloured models is not great yet.** Suggestions are based only on the average colour
+- **Colour-based block suggestions are not great yet** (that's why they are off by default). Suggestions are based only on the average colour
   of each block's texture (CIELAB ΔE), so they ignore texture patterns, shading and how blocks look next to
   each other: results can look patchy or pick odd blocks, and often need manual fixes in the *Blocks* panel.
   The colours themselves are approximate averages of the vanilla textures. Transparent blocks and blocks

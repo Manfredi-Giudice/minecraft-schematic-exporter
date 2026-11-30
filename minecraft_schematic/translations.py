@@ -3,6 +3,9 @@
 Generated table: English source string -> Italian."""
 
 IT = {
+    'Suggest blocks from colours': 'Suggerisci i blocchi dai colori',
+    "Pick blocks automatically from the model's colours. When off, every material starts as Stone and you choose the blocks yourself": "Sceglie i blocchi in automatico dai colori del modello. Se è spento, ogni materiale parte da Pietra e i blocchi li scegli tu",
+    'Press Convert to see the materials': 'Premi Converti per vedere i materiali',
     'Minecraft Schematic': 'Schematica Minecraft',
     'Convert / Update': 'Converti / Aggiorna',
     'Voxelize the model, suggest blocks and build the preview': "Voxelizza il modello, suggerisce i blocchi e crea l'anteprima",

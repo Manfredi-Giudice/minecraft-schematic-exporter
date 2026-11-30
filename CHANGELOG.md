@@ -3,6 +3,8 @@
 ## 1.2.0
 
 - Interface, block names and material list translated to English.
+- Colour-based block suggestions can be turned off and are off by default: every material starts as
+  Stone and you pick the blocks. Manual choices are kept when suggestions are switched on or off.
 - Italian translation of the interface through `bpy.app.translations` (used when Blender is set to Italian).
 - Manifest prepared for distribution (website, copyright, build exclusions).
 

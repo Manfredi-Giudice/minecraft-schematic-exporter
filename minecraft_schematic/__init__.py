@@ -31,6 +31,7 @@ rpt_ = getattr(bpy.app.translations, "pgettext_rpt", bpy.app.translations.pgette
 PREVIEW_NAME = "MC_Preview"
 INTERIOR_KEY = "__interior__"
 MC_MAX_HEIGHT = 384
+DEFAULT_BLOCK = "stone"  # block used for every group when suggestions are off
 
 # Recompute levels (each one includes the lower ones)
 LEVEL_PROCESS, LEVEL_GROUPS, LEVEL_VOXELS, LEVEL_EXTRACT = 1, 2, 3, 4
@@ -47,6 +48,7 @@ class _Cache:
     occ = None             # final occupancy after the edits
     final_labels = None
     bbox = None            # (min, max) of the occupied indices
+    manual = {}            # group key -> block picked by hand (kept across regrouping)
     error = ""
 
 
@@ -257,22 +259,31 @@ def _on_depsgraph_update(scene, depsgraph):
 
 def rebuild_groups(s):
     """Rebuild the groups (by material or by colour) with suggested blocks,
-    keeping the user's manual choices when the key still exists."""
+    keeping the user's manual choices when the key still exists.
+    With suggestions off, there is one group per material, all set to the
+    default block until the user picks one."""
     global _suspend_updates
     res = _Cache.vox
     if res is None:
         return
     cand = palette.candidate_indices(enabled_categories(s))
-    overrides = {g.key: g.block for g in s.groups if g.user_set}
+    for g in s.groups:
+        if g.user_set:
+            _Cache.manual[g.key] = g.block
+    overrides = _Cache.manual
     rgb = res.surf_rgb
     entries = []  # (key, label, avg_rgb, count, suggestions)
 
-    if s.color_mode == "MATERIAL":
+    if not s.suggest_blocks or s.color_mode == "MATERIAL":
+        default = [palette.BLOCK_INDEX[DEFAULT_BLOCK]]
         uniq, inv = np.unique(res.surf_mat, return_inverse=True)
         for gi, mid in enumerate(uniq):
             sel = inv == gi
             avg = rgb[sel].mean(0)
-            sug = palette.nearest_blocks(avg[None], cand, 4)[0]
+            if s.suggest_blocks:
+                sug = palette.nearest_blocks(avg[None], cand, 4)[0]
+            else:
+                sug = default
             entries.append((f"mat:{res.mat_names[mid]}", res.mat_names[mid], avg,
                             int(sel.sum()), list(sug)))
     else:
@@ -387,6 +398,8 @@ def _on_block_change(self, context):
     self.block_color = tuple(palette.BLOCK_RGB[palette.BLOCK_INDEX[self.block]])
     if not _suspend_updates:
         self.user_set = self.block != self.suggested
+        if not self.user_set:
+            _Cache.manual.pop(self.key, None)
         if context.scene.mc_schem.live_update and _Cache.occ is not None:
             refresh_preview(context)
 
@@ -514,6 +527,10 @@ MCS_Settings = type("MCS_Settings", (bpy.types.PropertyGroup,), {"__annotations_
         description="Apply only inside this object (empty = the whole model)"),
 
     # Blocks
+    "suggest_blocks": BoolProperty(
+        name="Suggest blocks from colours", default=False, update=_on_palette_change,
+        description="Pick blocks automatically from the model's colours. When off, every "
+        "material starts as Stone and you choose the blocks yourself"),
     "color_mode": EnumProperty(
         name="Assign", items=[
             ("COLOR", "By colour", "One block per colour area (good for textures and vertex colours)"),
@@ -647,6 +664,7 @@ class MCS_OT_reset_blocks(bpy.types.Operator):
 
     def execute(self, context):
         s = context.scene.mc_schem
+        _Cache.manual.clear()
         for g in s.groups:
             g.block = g.suggested
             g.user_set = False
@@ -859,12 +877,15 @@ class MCS_PT_blocks(_MCSPanel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         s = context.scene.mc_schem
-        layout.row().prop(s, "color_mode", expand=True)
-        flow = layout.grid_flow(columns=2, even_columns=True, align=True)
-        for cid, _label, _desc in palette.CATEGORIES:
-            flow.prop(s, f"use_{cid}", toggle=True)
+        layout.prop(s, "suggest_blocks")
+        if s.suggest_blocks:
+            layout.row().prop(s, "color_mode", expand=True)
+            flow = layout.grid_flow(columns=2, even_columns=True, align=True)
+            for cid, _label, _desc in palette.CATEGORIES:
+                flow.prop(s, f"use_{cid}", toggle=True)
         if not len(s.groups):
-            layout.label(text="Press Convert to see the suggested blocks", icon="INFO")
+            layout.label(text="Press Convert to see the suggested blocks" if s.suggest_blocks
+                         else "Press Convert to see the materials", icon="INFO")
             return
         layout.template_list("MCS_UL_groups", "", s, "groups", s, "groups_index", rows=5)
         if 0 <= s.groups_index < len(s.groups):
@@ -872,19 +893,20 @@ class MCS_PT_blocks(_MCSPanel, bpy.types.Panel):
             sub = layout.box()
             sub.label(text=_group_label(g), translate=False, icon="MATERIAL")
             sub.prop(g, "block")
-            sub.label(text="Suggested blocks:")
-            col = sub.column(align=True)
-            for bid in [g.suggested] + [b for b in g.alternatives.split(",") if b]:
-                if g.key == INTERIOR_KEY:
-                    text = _block_name(bid)
-                else:
-                    de = palette.delta_e(g.color[:], palette.BLOCK_RGB[palette.BLOCK_INDEX[bid]])
-                    fmt = "{}  (best, ΔE {:.0f})" if bid == g.suggested else "{}  (ΔE {:.0f})"
-                    text = iface_(fmt).format(_block_name(bid), de)
-                op = col.operator(MCS_OT_set_block.bl_idname, text=text, translate=False,
-                                  icon="CHECKMARK" if bid == g.block else "BLANK1",
-                                  depress=(bid == g.block))
-                op.index, op.block = s.groups_index, bid
+            if s.suggest_blocks:
+                sub.label(text="Suggested blocks:")
+                col = sub.column(align=True)
+                for bid in [g.suggested] + [b for b in g.alternatives.split(",") if b]:
+                    if g.key == INTERIOR_KEY:
+                        text = _block_name(bid)
+                    else:
+                        de = palette.delta_e(g.color[:], palette.BLOCK_RGB[palette.BLOCK_INDEX[bid]])
+                        fmt = "{}  (best, ΔE {:.0f})" if bid == g.suggested else "{}  (ΔE {:.0f})"
+                        text = iface_(fmt).format(_block_name(bid), de)
+                    op = col.operator(MCS_OT_set_block.bl_idname, text=text, translate=False,
+                                      icon="CHECKMARK" if bid == g.block else "BLANK1",
+                                      depress=(bid == g.block))
+                    op.index, op.block = s.groups_index, bid
         layout.operator(MCS_OT_reset_blocks.bl_idname, icon="LOOP_BACK")
         total = sum(g.count for g in s.groups)
         layout.label(text=iface_("Total: {} blocks, {} types").format(
@@ -940,3 +962,4 @@ def unregister():
         bpy.utils.unregister_class(cls)
     bpy.app.translations.unregister(__package__)
     _Cache.meshes = _Cache.vox = _Cache.occ = _Cache.labels = _Cache.final_labels = None
+    _Cache.manual = {}
