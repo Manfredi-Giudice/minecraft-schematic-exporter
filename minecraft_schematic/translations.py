@@ -3,6 +3,7 @@
 Generated table: English source string -> Italian."""
 
 IT = {
+    'No material': 'Nessun materiale',
     'Suggest blocks from colours': 'Suggerisci i blocchi dai colori',
     "Pick blocks automatically from the model's colours. When off, every material starts as Stone and you choose the blocks yourself": "Sceglie i blocchi in automatico dai colori del modello. Se è spento, ogni materiale parte da Pietra e i blocchi li scegli tu",
     'Press Convert to see the materials': 'Premi Converti per vedere i materiali',

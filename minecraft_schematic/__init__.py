@@ -116,6 +116,8 @@ def _group_label(g):
         return iface_("Interior fill")
     if g.key.startswith("blk:"):
         return iface_("Colour ≈ {}").format(_block_name(g.key[4:]))
+    if g.label == voxelizer.NO_MATERIAL:
+        return iface_(g.label)
     return g.label
 
 

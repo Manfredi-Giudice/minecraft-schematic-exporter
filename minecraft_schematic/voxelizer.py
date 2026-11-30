@@ -7,7 +7,7 @@ import numpy as np
 from .palette import linear_to_srgb
 
 SUPPORTED_TYPES = {"MESH", "CURVE", "SURFACE", "FONT", "META"}
-NO_MATERIAL = "Nessun materiale"
+NO_MATERIAL = "No material"
 DEFAULT_RGB = np.array([0.8, 0.8, 0.8], dtype=np.float32)
 SAMPLE_STEP = 0.5          # surface sampling step, in voxels
 MAX_TEXTURE_SIDE = 1024    # larger textures are downscaled for sampling
